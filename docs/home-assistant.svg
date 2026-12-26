@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="510" viewBox="0 0 1080 510" role="img" aria-labelledby="title">
+<title id="title">Меркурий 236 — пример панели Home Assistant</title>
+<style>text{font-family:Roboto,Arial,sans-serif;fill:#172632;font-size:19px}.label{fill:#526673;font-size:18px}.number{font-size:30px;font-weight:600}.head{font-size:23px;font-weight:600}.value{font-weight:500;font-variant-numeric:tabular-nums}</style>
+<rect width="1080" height="510" rx="20" fill="#f3f6fa"/>
+<circle cx="45" cy="40" r="21" fill="#d4effc"/><path d="M47 25 35 42h9l-2 13 13-18h-10z" fill="#027eb7"/>
+<text x="79" y="48" class="head">Меркурий 236</text>
+<text x="1054" y="46" class="label" text-anchor="end">Home Assistant · Пример показаний</text>
+<rect x="24" y="80" width="332" height="106" rx="15" fill="white" stroke="#dbe3eb"/>
+<text x="44" y="115" class="label">Активная мощность</text><text x="44" y="158" class="number">920,00 Вт</text>
+<rect x="374" y="80" width="332" height="106" rx="15" fill="white" stroke="#dbe3eb"/>
+<text x="394" y="115" class="label">Частота</text><text x="394" y="158" class="number">50,00 Гц</text>
+<rect x="724" y="80" width="332" height="106" rx="15" fill="white" stroke="#dbe3eb"/>
+<text x="744" y="115" class="label">Коэффициент мощности</text><text x="744" y="158" class="number">0,889</text>
+<rect x="24" y="204" width="332" height="282" rx="15" fill="white" stroke="#dbe3eb"/>
+<circle cx="54" cy="240" r="7" fill="#039be5"/><text x="73" y="247" class="head">Фаза L1</text>
+<path d="M44 262h292" stroke="#edf1f5"/><text x="44" y="294" class="label">Напряжение</text><text x="336" y="294" text-anchor="end" class="value">230,00 В</text>
+<path d="M44 314h292" stroke="#edf1f5"/><text x="44" y="346" class="label">Ток</text><text x="336" y="346" text-anchor="end" class="value">0,500 А</text>
+<path d="M44 366h292" stroke="#edf1f5"/><text x="44" y="398" class="label">Мощность</text><text x="336" y="398" text-anchor="end" class="value">92,00 Вт</text>
+<path d="M44 418h292" stroke="#edf1f5"/><text x="44" y="450" class="label">Коэф. мощности</text><text x="336" y="450" text-anchor="end" class="value">0,800</text>
+<rect x="374" y="204" width="332" height="282" rx="15" fill="white" stroke="#dbe3eb"/>
+<circle cx="404" cy="240" r="7" fill="#039be5"/><text x="423" y="247" class="head">Фаза L2</text>
+<path d="M394 262h292" stroke="#edf1f5"/><text x="394" y="294" class="label">Напряжение</text><text x="686" y="294" text-anchor="end" class="value">230,00 В</text>
+<path d="M394 314h292" stroke="#edf1f5"/><text x="394" y="346" class="label">Ток</text><text x="686" y="346" text-anchor="end" class="value">3,000 А</text>
+<path d="M394 366h292" stroke="#edf1f5"/><text x="394" y="398" class="label">Мощность</text><text x="686" y="398" text-anchor="end" class="value">621,00 Вт</text>
+<path d="M394 418h292" stroke="#edf1f5"/><text x="394" y="450" class="label">Коэф. мощности</text><text x="686" y="450" text-anchor="end" class="value">0,900</text>
+<rect x="724" y="204" width="332" height="282" rx="15" fill="white" stroke="#dbe3eb"/>
+<circle cx="754" cy="240" r="7" fill="#039be5"/><text x="773" y="247" class="head">Фаза L3</text>
+<path d="M744 262h292" stroke="#edf1f5"/><text x="744" y="294" class="label">Напряжение</text><text x="1036" y="294" text-anchor="end" class="value">230,00 В</text>
+<path d="M744 314h292" stroke="#edf1f5"/><text x="744" y="346" class="label">Ток</text><text x="1036" y="346" text-anchor="end" class="value">1,000 А</text>
+<path d="M744 366h292" stroke="#edf1f5"/><text x="744" y="398" class="label">Мощность</text><text x="1036" y="398" text-anchor="end" class="value">207,00 Вт</text>
+<path d="M744 418h292" stroke="#edf1f5"/><text x="744" y="450" class="label">Коэф. мощности</text><text x="1036" y="450" text-anchor="end" class="value">0,900</text>
+</svg>

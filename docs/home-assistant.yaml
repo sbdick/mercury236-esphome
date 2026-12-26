@@ -1,0 +1,59 @@
+type: vertical-stack
+title: Меркурий 236
+cards:
+  - type: grid
+    columns: 3
+    square: false
+    cards:
+      - type: tile
+        entity: sensor.merkurii_236_aktivnaia_moshchnost_vsego
+        name: Активная мощность
+        icon: mdi:flash
+      - type: tile
+        entity: sensor.merkurii_236_chastota
+        name: Частота
+        icon: mdi:sine-wave
+      - type: tile
+        entity: sensor.merkurii_236_koeffitsient_moshchnosti_vsego
+        name: Коэффициент мощности
+        icon: mdi:angle-acute
+  - type: grid
+    columns: 3
+    square: false
+    cards:
+      - type: entities
+        title: Фаза L1
+        show_header_toggle: false
+        entities:
+          - entity: sensor.merkurii_236_napriazhenie_l1
+            name: Напряжение
+          - entity: sensor.merkurii_236_tok_l1
+            name: Ток
+          - entity: sensor.merkurii_236_aktivnaia_moshchnost_l1
+            name: Мощность
+          - entity: sensor.merkurii_236_koeffitsient_moshchnosti_l1
+            name: Коэф. мощности
+      - type: entities
+        title: Фаза L2
+        show_header_toggle: false
+        entities:
+          - entity: sensor.merkurii_236_napriazhenie_l2
+            name: Напряжение
+          - entity: sensor.merkurii_236_tok_l2
+            name: Ток
+          - entity: sensor.merkurii_236_aktivnaia_moshchnost_l2
+            name: Мощность
+          - entity: sensor.merkurii_236_koeffitsient_moshchnosti_l2
+            name: Коэф. мощности
+      - type: entities
+        title: Фаза L3
+        show_header_toggle: false
+        entities:
+          - entity: sensor.merkurii_236_napriazhenie_l3
+            name: Напряжение
+          - entity: sensor.merkurii_236_tok_l3
+            name: Ток
+          - entity: sensor.merkurii_236_aktivnaia_moshchnost_l3
+            name: Мощность
+          - entity: sensor.merkurii_236_koeffitsient_moshchnosti_l3
+            name: Коэф. мощности
