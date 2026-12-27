@@ -111,7 +111,6 @@ void Spodes::set_link(unsigned logical,unsigned physical,unsigned width,const st
 
 void Spodes::dump_config() {
   ESP_LOGCONFIG(DL_TAG,"SPODES Direct HDLC, client %u, LN GET only",unsigned(client_>>1));
-  LOG_UPDATE_INTERVAL(this);
 }
 
 void Spodes::setup() {
