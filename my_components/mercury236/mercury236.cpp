@@ -429,7 +429,7 @@ void Mercury236::invalidate_() {
   }
 }
 
-void Mercury236::finish_poll_() {
+void Mercury236::finish_poll_(bool log_address) {
   waiting_ = false;
   stage_ = Stage::IDLE;
   if (poll_error_)
@@ -440,8 +440,9 @@ void Mercury236::finish_poll_() {
   this->diagnostic_(3, phases_ ? float(phases_) : NAN);
   if (poll_error_) {
     this->status_set_warning();
-    ESP_LOGW(TAG, "Incomplete poll at address %u (%u baud)",
-             unsigned(address_), unsigned(this->parent_->get_baud_rate()));
+    if (log_address)
+      ESP_LOGW(TAG, "Incomplete poll at address %u (%u baud)",
+               unsigned(address_), unsigned(this->parent_->get_baud_rate()));
   } else {
     this->status_clear_warning();
   }

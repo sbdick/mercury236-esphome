@@ -13,6 +13,16 @@ Mercury236 = cg.esphome_ns.namespace("mercury236").class_(
 )
 
 
+Spodes = cg.esphome_ns.namespace("mercury236").class_("Spodes", Mercury236)
+
+
+def low_password(value):
+    value = cv.string_strict(value)
+    if not re.fullmatch(r"[ -~]{1,32}", value):
+        raise cv.Invalid("Expected 1 to 32 printable ASCII characters")
+    return value
+
+
 def password_hex(value):
     value = cv.string_strict(value)
     if not re.fullmatch(r"[0-9a-fA-F]{12}", value):
@@ -35,7 +45,7 @@ for suffix in ("total", "l1", "l2", "l3"):
     SENSORS[f"power_factor_{suffix}"] = (cv.UNDEFINED, 3, "power_factor", "measurement")
 
 
-PROFILES = {"auto": 0, "single_phase": 1, "mercury236": 3, "mercury234": 4,
+PROFILES = {"auto": 0, "single_phase": 1, "mercury236": 3, "three_phase": 3, "mercury234": 4,
             "three_phase_individual": 4}
 DIAGNOSTICS = ("poll_ok", "failed_polls", "poll_duration", "phase_count",
                "variant_code", "model_number")
@@ -72,6 +82,9 @@ def generate_sensors(value):
     if not isinstance(value, dict):
         return value
     config = dict(value)
+    if config.get("protocol", "mercury") in ("spodes", "dlms"):
+        if any(k in config for k in ("password_hex", "address", "model_codes", "model_number", "variant_code")):
+            raise cv.Invalid("Use DLMS addresses and credentials only, without Mercury-only options")
     explicit = any(key in config for key in SENSORS)
     generate = cv.boolean(config.get("auto_sensors", not explicit))
     config["auto_sensors"] = generate
@@ -90,6 +103,19 @@ def check_code(value):
 
 
 def require_sensor(config):
+    if config["protocol"] != "mercury":
+        if "hdlc" not in config:
+            raise cv.Invalid("Specify hdlc.physical_address for DLMS")
+        if config["auto_baud"]:
+            raise cv.Invalid("Set the actual UART baud_rate for Direct HDLC")
+        link = config["hdlc"]
+        if link["address_length"] == 2 and max(link["physical_address"], link["logical_address"]) > 127:
+            raise cv.Invalid("Use address_length: 4 for addresses above 127")
+        if (link["client_address"] == 32) != ("password" in link):
+            raise cv.Invalid("Client 32 requires password, public client 16 does not use one")
+        config[CONF_ID].type = Spodes
+    elif "hdlc" in config:
+        raise cv.Invalid("Set protocol: spodes or dlms when using hdlc")
     if config["profile"] == "single_phase":
         for key in SENSORS:
             if key in config and (key.endswith(("_l2", "_l3")) or
@@ -111,6 +137,14 @@ CONFIG_SCHEMA = cv.All(
     generate_sensors,
     cv.Schema(
         {
+            cv.Optional("protocol", default="mercury"): cv.one_of("mercury", "dlms", "spodes"),
+            cv.Optional("hdlc"): cv.Schema({
+                cv.Required("physical_address"): cv.int_range(min=1, max=16381),
+                cv.Optional("logical_address", default=1): cv.int_range(min=1, max=16383),
+                cv.Optional("address_length", default=2): cv.one_of(2, 4, int=True),
+                cv.Optional("client_address", default=16): cv.one_of(16, 32, int=True),
+                cv.Optional("password"): low_password,
+            }),
             cv.Optional("auto_sensors"): cv.boolean,
             cv.Optional("profile", default="auto"): cv.one_of(*PROFILES),
             cv.Optional("model_codes"): cv.Schema({check_code: cv.int_range(min=1, max=65535)}),
@@ -155,10 +189,15 @@ async def to_code(config):
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
     await uart.register_uart_device(var, config)
-    cg.add(var.set_address(config["address"]))
-    password = bytes.fromhex(config["password_hex"])
-    literals = ", ".join(f"0x{byte:02X}" for byte in password)
-    cg.add(var.set_password(cg.RawExpression(f"{{{literals}}}")))
+    if "hdlc" in config:
+        link = config["hdlc"]
+        cg.add(var.set_link(link["logical_address"], link["physical_address"],
+                            link["address_length"], link.get("password", "")))
+    else:
+        cg.add(var.set_address(config["address"]))
+        password = bytes.fromhex(config["password_hex"])
+        literals = ", ".join(f"0x{byte:02X}" for byte in password)
+        cg.add(var.set_password(cg.RawExpression(f"{{{literals}}}")))
     cg.add(var.set_response_timeout(config["response_timeout"].total_milliseconds))
     cg.add(var.set_auto_baud(config["auto_baud"]))
     cg.add(var.set_profile(PROFILES[config["profile"]]))

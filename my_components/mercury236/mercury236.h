@@ -52,7 +52,7 @@ class Mercury236 : public PollingComponent, public uart::UARTDevice {
   void send_(const uint8_t *command, size_t length);
   void receive_();
   void finish_frame_();
-  void finish_poll_();
+  void finish_poll_(bool log_address = true);
   void fail_request_();
   void next_baud_();
   void publish_(const uint8_t *data);

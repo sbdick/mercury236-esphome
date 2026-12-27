@@ -84,7 +84,9 @@ struct Meter : Mercury236 {
   }
   void individual(int selector) { respond({8,17,uint8_t(selector)}, {0,100,0}); }
 };
+#include "dlms.h"
 int main() {
+  test_dlms();
   for (int phases : {1,3}) {
     Meter boot(-1,true,true);  // no explicit profile
     boot.respond({1,1,0,0,0,0,0,0},{0});
