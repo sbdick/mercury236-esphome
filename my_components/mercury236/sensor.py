@@ -41,6 +41,48 @@ DIAGNOSTICS = ("poll_ok", "failed_polls", "poll_duration", "phase_count",
                "variant_code", "model_number")
 
 
+DEFAULT_NAMES = {
+    "energy_total": "Активная энергия A+ всего",
+    "energy_t1": "Активная энергия A+ Т1",
+    "energy_t2": "Активная энергия A+ Т2",
+    "energy_t3": "Активная энергия A+ Т3",
+    "energy_t4": "Активная энергия A+ Т4",
+    "voltage_l1": "Напряжение L1",
+    "voltage_l2": "Напряжение L2",
+    "voltage_l3": "Напряжение L3",
+    "current_l1": "Ток L1",
+    "current_l2": "Ток L2",
+    "current_l3": "Ток L3",
+    "power_total": "Активная мощность всего",
+    "power_l1": "Активная мощность L1",
+    "power_l2": "Активная мощность L2",
+    "power_l3": "Активная мощность L3",
+    "frequency": "Частота",
+    "power_factor_total": "Коэффициент мощности всего",
+    "power_factor_l1": "Коэффициент мощности L1",
+    "power_factor_l2": "Коэффициент мощности L2",
+    "power_factor_l3": "Коэффициент мощности L3",
+}
+
+SINGLE_KEYS = {"voltage_l1", "current_l1", "power_total", "power_factor_total", "frequency"}
+
+
+def generate_sensors(value):
+    # Expand before sensor_schema so ESPHome assigns normal entity IDs and metadata.
+    if not isinstance(value, dict):
+        return value
+    config = dict(value)
+    explicit = any(key in config for key in SENSORS)
+    generate = cv.boolean(config.get("auto_sensors", not explicit))
+    config["auto_sensors"] = generate
+    if generate:
+        for key, name in DEFAULT_NAMES.items():
+            if config.get("profile") == "single_phase" and key not in SINGLE_KEYS:
+                continue
+            config.setdefault(key, {"name": name})
+    return config
+
+
 def check_code(value):
     if not re.fullmatch(r"[0-9A-F]{4}", cv.string_strict(value)):
         raise cv.Invalid("Expected four uppercase hex digits in wire order")
@@ -66,9 +108,11 @@ def require_sensor(config):
 
 
 CONFIG_SCHEMA = cv.All(
+    generate_sensors,
     cv.Schema(
         {
-            cv.Optional("profile", default="mercury236"): cv.one_of(*PROFILES),
+            cv.Optional("auto_sensors"): cv.boolean,
+            cv.Optional("profile", default="auto"): cv.one_of(*PROFILES),
             cv.Optional("model_codes"): cv.Schema({check_code: cv.int_range(min=1, max=65535)}),
             **{
                 cv.Optional(key): sensor.sensor_schema(
@@ -118,6 +162,7 @@ async def to_code(config):
     cg.add(var.set_response_timeout(config["response_timeout"].total_milliseconds))
     cg.add(var.set_auto_baud(config["auto_baud"]))
     cg.add(var.set_profile(PROFILES[config["profile"]]))
+    cg.add(var.set_auto_sensors(config["auto_sensors"]))
     for code, model in config.get("model_codes", {}).items():
         cg.add(var.add_model(int(code, 16), model))
     for index, key in enumerate(DIAGNOSTICS):

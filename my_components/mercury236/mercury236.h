@@ -24,6 +24,9 @@ class Mercury236 : public PollingComponent, public uart::UARTDevice {
   void set_diagnostic(size_t i, sensor::Sensor *sensor) { diagnostics_[i] = sensor; }
   void add_model(uint16_t code, uint16_t number) { models_.push_back({code, number}); }
 
+  void set_auto_sensors(bool enabled) { auto_sensors_ = enabled; }
+  void setup() override;
+  bool can_proceed() override;
   void dump_config() override;
   void update() override;
   void loop() override;
@@ -39,7 +42,10 @@ class Mercury236 : public PollingComponent, public uart::UARTDevice {
   std::vector<Model> models_;
   std::array<sensor::Sensor *, 6> diagnostics_{};
   uint32_t started_{0}, errors_{0};
-  uint8_t profile_{3}, phases_{0}, offset_{0};
+  void finalize_entities_();
+  bool entities_ready_{false}, auto_sensors_{false};
+  uint32_t boot_ms_{0};
+  uint8_t profile_{0}, phases_{0}, offset_{0};
   bool legacy_id_{false}, split_power_{false}, split_factor_{false};
   uint8_t first_{0}, count_{0}, selector_{0}, parameter_{0};
   void send_(const uint8_t *command, size_t length);

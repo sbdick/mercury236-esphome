@@ -14,6 +14,8 @@ uint32_t millis() { return now; }
 using Bytes = std::vector<uint8_t>;
 namespace esphome {
 struct PollingComponent {
+  virtual void setup() {}
+  virtual bool can_proceed() { return true; }
   virtual void update() = 0;
   virtual void loop() = 0;
   virtual void dump_config() = 0;
@@ -22,6 +24,8 @@ struct PollingComponent {
 };
 namespace sensor {
 struct Sensor {
+  bool hidden = false;
+  void set_internal(bool state) { hidden = state; }
   float value = NAN;
   void publish_state(float x) { value = x; }
 };
@@ -44,10 +48,16 @@ struct UARTDevice {
 using namespace esphome::mercury236;
 struct Meter : Mercury236 {
   esphome::sensor::Sensor s[20], d[6];
-  Meter(int profile, bool all = true) {
-    set_profile(profile);
+  Meter(int profile, bool all = true, bool boot = false) {
+    if (profile >= 0) set_profile(profile);
     if (all) for (int i=0; i<20; ++i) set_sensor(i, s+i);
     for (int i=0; i<6; ++i) set_diagnostic(i, d+i);
+    if (boot) {
+      set_auto_sensors(true);
+      setup();
+      assert(!can_proceed());
+      return;
+    }
     update();
     respond({1,1,0,0,0,0,0,0}, {0});
   }
@@ -75,6 +85,34 @@ struct Meter : Mercury236 {
   void individual(int selector) { respond({8,17,uint8_t(selector)}, {0,100,0}); }
 };
 int main() {
+  for (int phases : {1,3}) {
+    Meter boot(-1,true,true);  // no explicit profile
+    boot.respond({1,1,0,0,0,0,0,0},{0});
+    assert(!boot.can_proceed());
+    boot.respond({8,18,0},{0,uint8_t(phases==1 ? 16 : 0),0,0,0,0,0,0,0,0,0,0});
+    assert(boot.can_proceed());
+    int exposed = 0;
+    for (auto &v : boot.s) exposed += !v.hidden;
+    assert(exposed == (phases==1 ? 5 : 20));
+    if (phases==1) {
+      for (int key : {17,33,0,64,48}) boot.individual(key);
+      boot.finish();
+    }
+  }
+  Meter missing(-1,true,true);
+  now += 5001;
+  assert(missing.can_proceed() && missing.s[6].hidden && !missing.s[5].hidden);
+  missing.respond({1,1,0,0,0,0,0,0},{0});
+  missing.respond({8,18,0},Bytes(12));
+  assert(missing.can_proceed() && missing.s[6].hidden);
+  missing.individual(17);
+  missing.individual(33);
+  missing.respond({8,22,0},Bytes(12));
+  missing.individual(64);
+  missing.respond({8,22,48},Bytes(12));
+  missing.finish();
+  assert(missing.d[3].value == 3 && missing.s[6].hidden);
+
   Meter original(3);
   for (int i=0; i<5; ++i) original.respond({5,0,uint8_t(i)}, Bytes(16));
   for (int i : {17,18,19,33,34,35}) original.individual(i);

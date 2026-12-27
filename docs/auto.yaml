@@ -43,7 +43,6 @@ uart:
 
 sensor:
   - platform: mercury236
-    profile: auto
     uart_id: mercury_uart
     address: !secret mercury_address
     password_hex: !secret mercury_password_hex
@@ -51,11 +50,6 @@ sensor:
     response_timeout: 450ms
     update_interval: 5s
 
-    voltage_l1: {name: "Напряжение L1"}
-    current_l1: {name: "Ток L1"}
-    power_total: {name: "Активная мощность всего"}
-    frequency: {name: "Частота"}
-    power_factor_total: {name: "Коэффициент мощности всего"}
     poll_ok: {name: "Успешный опрос"}
     failed_polls: {name: "Ошибки опроса"}
     poll_duration: {name: "Длительность опроса"}

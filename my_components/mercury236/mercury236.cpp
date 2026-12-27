@@ -61,6 +61,42 @@ uint32_t decode_short_value(const uint8_t *bytes) {
 
 }  // namespace
 
+void Mercury236::setup() {
+  boot_ms_ = millis();
+  if (profile_ != 0) {
+    phases_ = profile_ == 1 ? 1 : 3;
+    this->finalize_entities_();
+    return;
+  }
+  // Start detection before the API can list entities, even with a long poll interval.
+  this->update();
+}
+
+bool Mercury236::can_proceed() {
+  if (!entities_ready_ && (phases_ || millis() - boot_ms_ >= 5000))
+    this->finalize_entities_();
+  return entities_ready_;
+}
+
+void Mercury236::finalize_entities_() {
+  if (entities_ready_)
+    return;
+  entities_ready_ = true;
+  if (phases_ == 3)
+    return;
+  if (!phases_)
+    ESP_LOGW(TAG, "Phase detection timed out; restart after restoring communication for full discovery");
+  // Only filter before API setup. Never unhide entities marked internal by the user.
+  for (size_t i = 0; i < sensors_.size(); ++i) {
+    const bool three_only = i == 6 || i == 7 || i == 9 || i == 10 ||
+                            (i >= 12 && i <= 14) || i >= 17;
+    if (sensors_[i] && (three_only || (auto_sensors_ && i < 5))) {
+      sensors_[i]->set_internal(true);
+      sensors_[i] = nullptr;
+    }
+  }
+}
+
 void Mercury236::dump_config() {
   ESP_LOGCONFIG(TAG, "Mercury 236: address %u (0x%02X), timeout %u ms, auto baud %s",
                 unsigned(address_), unsigned(address_), unsigned(timeout_), auto_baud_ ? "on" : "off");
