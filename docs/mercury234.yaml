@@ -44,6 +44,7 @@ uart:
 sensor:
   - platform: mercury236
     profile: mercury234
+    auto_sensors: true
     uart_id: mercury_uart
     address: !secret mercury_address
     password_hex: !secret mercury_password_hex

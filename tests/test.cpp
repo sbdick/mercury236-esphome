@@ -90,15 +90,66 @@ int main() {
     boot.respond({1,1,0,0,0,0,0,0},{0});
     assert(!boot.can_proceed());
     boot.respond({8,18,0},{0,uint8_t(phases==1 ? 16 : 0),0,0,0,0,0,0,0,0,0,0});
+    for (int i=0; i<5; ++i) {
+      assert(!boot.can_proceed());
+      boot.respond({5,0,uint8_t(i)}, Bytes(16));
+    }
     assert(boot.can_proceed());
     int exposed = 0;
     for (auto &v : boot.s) exposed += !v.hidden;
-    assert(exposed == (phases==1 ? 5 : 20));
+    assert(exposed == (phases==1 ? 10 : 20));
     if (phases==1) {
       for (int key : {17,33,0,64,48}) boot.individual(key);
       boot.finish();
     }
   }
+  for (int profile : {1,3,4}) {
+    Meter tariffs(profile,true,true);
+    tariffs.respond({1,1,0,0,0,0,0,0},{0});
+    Bytes total(16);
+    total[2]=0xe8; total[3]=3;
+    tariffs.respond({5,0,0},total);
+    tariffs.respond({5,0,1},Bytes(16));  // valid zero
+    tariffs.respond({5,0,2},{1});        // explicitly rejected
+    tariffs.respond({5,0,3},Bytes(16,255));
+    tariffs.respond({5,0,4},total);      // later register still works
+    assert(tariffs.can_proceed());
+    assert(tariffs.s[0].value==1 && tariffs.s[1].value==0 && !tariffs.s[1].hidden);
+    assert(tariffs.s[2].hidden && tariffs.s[3].hidden && !tariffs.s[4].hidden);
+    if (profile==1) {
+      for (int key : {17,33,0,64,48}) tariffs.individual(key);
+      tariffs.finish();
+      tariffs.update();
+      tariffs.respond({1,1,0,0,0,0,0,0},{0});
+      for (int i : {0,1,4}) tariffs.respond({5,0,uint8_t(i)},total);
+      for (int key : {17,33,0,64,48}) tariffs.individual(key);
+      tariffs.finish();
+    }
+  }
+  Meter noisy(1,true,true);
+  noisy.respond({1,1,0,0,0,0,0,0},{0});
+  for (int attempt=0;attempt<2;attempt++) {
+    now+=50;
+    noisy.loop();
+    assert(noisy.tx.size()==6 && noisy.tx[1]==5 && noisy.tx[3]==0);
+    noisy.tx.clear();
+    now+=700;
+    noisy.loop();
+  }
+  for (int attempt=0;attempt<2;attempt++) noisy.respond({5,0,1},Bytes(16),true);
+  for (int i=2;i<5;i++) noisy.respond({5,0,uint8_t(i)},Bytes(16));
+  assert(noisy.can_proceed() && noisy.s[0].hidden && noisy.s[1].hidden && !noisy.s[2].hidden);
+  for (int key : {17,33,0,64,48}) noisy.individual(key);
+  noisy.finish(false);
+
+  Meter none(1,true,true);
+  none.respond({1,1,0,0,0,0,0,0},{0});
+  for (int i=0;i<5;i++) none.respond({5,0,uint8_t(i)},{1});
+  assert(none.can_proceed());
+  for (int i=0;i<5;i++) assert(none.s[i].hidden);
+  for (int key : {17,33,0,64,48}) none.individual(key);
+  none.finish();
+
   Meter missing(-1,true,true);
   now += 5001;
   assert(missing.can_proceed() && missing.s[6].hidden && !missing.s[5].hidden);

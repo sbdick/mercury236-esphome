@@ -65,15 +65,21 @@ void Mercury236::setup() {
   boot_ms_ = millis();
   if (profile_ != 0) {
     phases_ = profile_ == 1 ? 1 : 3;
-    this->finalize_entities_();
-    return;
+    if (!auto_sensors_) {
+      this->finalize_entities_();
+      return;
+    }
   }
   // Start detection before the API can list entities, even with a long poll interval.
   this->update();
 }
 
 bool Mercury236::can_proceed() {
-  if (!entities_ready_ && (phases_ || millis() - boot_ms_ >= 5000))
+  // Energy registers are the first five reads. Keep API discovery bounded
+  // even when a meter is offline, or ignores individual tariff requests.
+  const bool ready = phases_ && (!auto_sensors_ || read_index_ >= 5);
+  const uint32_t limit = phases_ ? 12000 : 5000;
+  if (!entities_ready_ && (ready || millis() - boot_ms_ >= limit))
     this->finalize_entities_();
   return entities_ready_;
 }
@@ -82,15 +88,15 @@ void Mercury236::finalize_entities_() {
   if (entities_ready_)
     return;
   entities_ready_ = true;
-  if (phases_ == 3)
-    return;
+
   if (!phases_)
     ESP_LOGW(TAG, "Phase detection timed out; restart after restoring communication for full discovery");
   // Only filter before API setup. Never unhide entities marked internal by the user.
   for (size_t i = 0; i < sensors_.size(); ++i) {
     const bool three_only = i == 6 || i == 7 || i == 9 || i == 10 ||
                             (i >= 12 && i <= 14) || i >= 17;
-    if (sensors_[i] && (three_only || (auto_sensors_ && i < 5))) {
+    const bool absent_energy = auto_sensors_ && i < 5 && !(energy_mask_ & (1u << i));
+    if (sensors_[i] && ((three_only && phases_ != 3) || absent_energy)) {
       sensors_[i]->set_internal(true);
       sensors_[i] = nullptr;
     }
@@ -312,6 +318,12 @@ void Mercury236::finish_frame_() {
       return;
     }
 
+    if (stage_ == Stage::READ && auto_sensors_ && !entities_ready_ &&
+        read_index_ < 5 && status == 1) {
+      // A rejected optional register does not invalidate the other measurements.
+      this->advance_();
+      return;
+    }
     if (stage_ == Stage::READ && status == 1 && parameter_ == 0x16) {
       // Only a valid rejection of a group request enables a per-value retry.
       (selector_ == 0 ? split_power_ : split_factor_) = true;
@@ -395,8 +407,11 @@ void Mercury236::publish_(const uint8_t *data) {
       const uint8_t *bytes = data + i * reading.width;
       const uint32_t raw = reading.width == 4 ? decode_word_pair(bytes) : decode_short_value(bytes);
       if (reading.command == 0x05) {
-        if (raw != UINT32_MAX)
+        if (raw != UINT32_MAX) {
+          if (!entities_ready_ && auto_sensors_)
+            energy_mask_ |= 1u << first_;
           value = float(raw) / reading.divisor;
+        }
       } else {
         value = float(raw) / reading.divisor;
         if (reading.selector == 0x00 && (bytes[0] & 0x80))

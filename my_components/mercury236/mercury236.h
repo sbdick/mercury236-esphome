@@ -44,6 +44,7 @@ class Mercury236 : public PollingComponent, public uart::UARTDevice {
   uint32_t started_{0}, errors_{0};
   void finalize_entities_();
   bool entities_ready_{false}, auto_sensors_{false};
+  uint8_t energy_mask_{0};
   uint32_t boot_ms_{0};
   uint8_t profile_{0}, phases_{0}, offset_{0};
   bool legacy_id_{false}, split_power_{false}, split_factor_{false};

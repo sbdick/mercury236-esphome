@@ -77,7 +77,7 @@ def generate_sensors(value):
     config["auto_sensors"] = generate
     if generate:
         for key, name in DEFAULT_NAMES.items():
-            if config.get("profile") == "single_phase" and key not in SINGLE_KEYS:
+            if config.get("profile") == "single_phase" and key not in SINGLE_KEYS and not key.startswith("energy_"):
                 continue
             config.setdefault(key, {"name": name})
     return config
