@@ -74,6 +74,11 @@ void Mercury236::update() {
   if (default_baud_ == 0)
     default_baud_ = this->parent_->get_baud_rate();
 
+  started_ = millis();
+  offset_ = 0;
+  legacy_id_ = false;
+  if (profile_ != 0)
+    phases_ = profile_ == 1 ? 1 : 3;
   poll_error_ = false;
   read_index_ = 0;
   attempt_ = 0;
@@ -107,17 +112,69 @@ void Mercury236::next_request_() {
     return;
   }
 
+  if (stage_ == Stage::IDENTIFY) {
+    const uint8_t query[] = {0x08, 0x12, 0x00};
+    expected_ = legacy_id_ ? 9 : 15;
+    this->send_(query, legacy_id_ ? 2 : 3);
+    return;
+  }
   while (read_index_ < sizeof(READINGS) / sizeof(READINGS[0])) {
-    const auto &reading = READINGS[read_index_];
-    const auto first = sensors_.begin() + reading.first_sensor;
-    if (std::any_of(first, first + reading.count, [](auto *sensor) { return sensor != nullptr; })) {
-      const uint8_t command[] = {reading.command, reading.parameter, reading.selector};
-      expected_ = 3 + (reading.command == 0x05 ? 16 : reading.count * reading.width);
+    if (this->select_reading_()) {
+      const auto &r = READINGS[read_index_];
+      const uint8_t command[] = {r.command, parameter_, selector_};
+      expected_ = 3 + (r.command == 0x05 ? 16 : count_ * r.width);
       this->send_(command, sizeof(command));
       return;
     }
-    read_index_++;
+    this->advance_();
   }
+  this->finish_poll_();
+}
+
+bool Mercury236::select_reading_() {
+  const auto &r = READINGS[read_index_];
+  first_ = r.first_sensor;
+  count_ = r.count;
+  parameter_ = r.parameter;
+  selector_ = r.selector;
+  if (r.count == 4) {
+    const bool split = r.selector == 0 ? split_power_ : split_factor_;
+    if (phases_ == 1 || profile_ == 4 || split) {
+      parameter_ = 0x11;
+      count_ = 1;
+      first_ += offset_;
+      selector_ += offset_;
+    }
+  }
+  // In single-phase meters selector 22 is neutral current, never L2.
+  if (phases_ == 1 && (first_ == 6 || first_ == 7 || first_ == 9 || first_ == 10))
+    return false;
+  const auto first = sensors_.begin() + first_;
+  return std::any_of(first, first + count_, [](auto *s) { return s != nullptr; });
+}
+
+void Mercury236::advance_() {
+  attempt_ = 0;
+  const auto &r = READINGS[read_index_];
+  if (phases_ == 3 && count_ == 1 && ++offset_ < r.count)
+    return;
+  offset_ = 0;
+  read_index_++;
+}
+
+void Mercury236::diagnostic_(size_t i, float value) {
+  if (diagnostics_[i] != nullptr)
+    diagnostics_[i]->publish_state(value);
+}
+
+void Mercury236::identify_failed_() {
+  if (!legacy_id_) {
+    legacy_id_ = true;
+    return;
+  }
+  ESP_LOGW(TAG, "Cannot identify phases; select an explicit profile");
+  poll_error_ = true;
+  this->invalidate_();
   this->finish_poll_();
 }
 
@@ -174,10 +231,30 @@ void Mercury236::receive_() {
 
 void Mercury236::finish_frame_() {
   waiting_ = false;
-  const bool valid_length = !overflow_ && (rx_size_ == expected_ || rx_size_ == 4);
+  const bool short_id = stage_ == Stage::IDENTIFY && legacy_id_ && rx_size_ == 11;
+  const bool valid_length = !overflow_ && (rx_size_ == expected_ || rx_size_ == 4 || short_id);
   if (!valid_length || rx_[0] != address_ || crc16(rx_.data(), rx_size_) != 0) {
     ESP_LOGD(TAG, "Invalid response (length, address or CRC), selector step %u", unsigned(read_index_));
     this->fail_request_();
+    return;
+  }
+
+  if (stage_ == Stage::IDENTIFY) {
+    if (rx_size_ == 4) {
+      this->identify_failed_();
+      return;
+    }
+    // INCOTEX fig. 6.21: second payload byte, bit 4. Fig. 6.24: code in wire order.
+    phases_ = (rx_[2] & 0x10) ? 1 : 3;
+    if (!legacy_id_) {
+      const uint16_t code = (uint16_t(rx_[7]) << 8) | rx_[8];
+      ESP_LOGI(TAG, "Variant %04X, phases %u", unsigned(code), unsigned(phases_));
+      this->diagnostic_(4, code);
+      for (const auto &model : models_)
+        if (model.code == code)
+          this->diagnostic_(5, model.number);
+    }
+    stage_ = Stage::READ;
     return;
   }
 
@@ -195,10 +272,17 @@ void Mercury236::finish_frame_() {
 
     if (stage_ == Stage::OPEN && status == 0) {
       baud_found_ = true;
-      stage_ = Stage::READ;
+      stage_ = phases_ == 0 ? Stage::IDENTIFY : Stage::READ;
       return;
     }
 
+    if (stage_ == Stage::READ && status == 1 && parameter_ == 0x16) {
+      // Only a valid rejection of a group request enables a per-value retry.
+      (selector_ == 0 ? split_power_ : split_factor_) = true;
+      attempt_ = 0;
+      ESP_LOGI(TAG, "Using individual reads for selector %02X", unsigned(selector_));
+      return;
+    }
     ESP_LOGW(TAG, "Meter status 0x%02X during %s (step %u)", unsigned(rx_[1]),
              stage_ == Stage::OPEN ? "level 1 login" : "read", unsigned(read_index_));
     poll_error_ = true;
@@ -209,18 +293,20 @@ void Mercury236::finish_frame_() {
       this->finish_poll_();
     } else {
       this->publish_(nullptr);
-      read_index_++;
-      attempt_ = 0;
+      this->advance_();
     }
     return;
   }
 
   this->publish_(rx_.data() + 1);
-  read_index_++;
-  attempt_ = 0;
+  this->advance_();
 }
 
 void Mercury236::fail_request_() {
+  if (stage_ == Stage::IDENTIFY) {
+    this->identify_failed_();
+    return;
+  }
   if (stage_ == Stage::PROBE) {
     this->next_baud_();
     return;
@@ -241,8 +327,7 @@ void Mercury236::fail_request_() {
 
   poll_error_ = true;
   this->publish_(nullptr);
-  read_index_++;
-  attempt_ = 0;
+  this->advance_();
 }
 
 void Mercury236::next_baud_() {
@@ -264,8 +349,8 @@ void Mercury236::next_baud_() {
 
 void Mercury236::publish_(const uint8_t *data) {
   const auto &reading = READINGS[read_index_];
-  for (uint8_t i = 0; i < reading.count; i++) {
-    auto *sensor = sensors_[reading.first_sensor + i];
+  for (uint8_t i = 0; i < count_; i++) {
+    auto *sensor = sensors_[first_ + i];
     if (sensor == nullptr)
       continue;
 
@@ -296,6 +381,12 @@ void Mercury236::invalidate_() {
 void Mercury236::finish_poll_() {
   waiting_ = false;
   stage_ = Stage::IDLE;
+  if (poll_error_)
+    errors_++;
+  this->diagnostic_(0, poll_error_ ? 0 : 1);
+  this->diagnostic_(1, errors_);
+  this->diagnostic_(2, millis() - started_);
+  this->diagnostic_(3, phases_ ? float(phases_) : NAN);
   if (poll_error_) {
     this->status_set_warning();
     ESP_LOGW(TAG, "Incomplete poll at address %u (%u baud)",

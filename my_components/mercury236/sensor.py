@@ -35,7 +35,31 @@ for suffix in ("total", "l1", "l2", "l3"):
     SENSORS[f"power_factor_{suffix}"] = (cv.UNDEFINED, 3, "power_factor", "measurement")
 
 
+PROFILES = {"auto": 0, "single_phase": 1, "mercury236": 3, "mercury234": 4,
+            "three_phase_individual": 4}
+DIAGNOSTICS = ("poll_ok", "failed_polls", "poll_duration", "phase_count",
+               "variant_code", "model_number")
+
+
+def check_code(value):
+    if not re.fullmatch(r"[0-9A-F]{4}", cv.string_strict(value)):
+        raise cv.Invalid("Expected four uppercase hex digits in wire order")
+    return value
+
+
 def require_sensor(config):
+    if config["profile"] == "single_phase":
+        for key in SENSORS:
+            if key in config and (key.endswith(("_l2", "_l3")) or
+                                  key in ("power_l1", "power_factor_l1")):
+                raise cv.Invalid(f"Remove {key} for single_phase; use totals for power and PF")
+    if config["profile"] != "auto" and any(
+        key in config for key in ("model_codes", "variant_code", "model_number")
+    ):
+        raise cv.Invalid("Variant identification requires profile: auto")
+    if "model_number" in config and not config.get("model_codes"):
+        raise cv.Invalid("model_number requires a verified model_codes mapping")
+
     if not any(key in config for key in SENSORS):
         raise cv.Invalid("Configure at least one Mercury 236 sensor")
     return config
@@ -44,6 +68,16 @@ def require_sensor(config):
 CONFIG_SCHEMA = cv.All(
     cv.Schema(
         {
+            cv.Optional("profile", default="mercury236"): cv.one_of(*PROFILES),
+            cv.Optional("model_codes"): cv.Schema({check_code: cv.int_range(min=1, max=65535)}),
+            **{
+                cv.Optional(key): sensor.sensor_schema(
+                    accuracy_decimals=0,
+                    entity_category="diagnostic",
+                    **({"unit_of_measurement": "ms"} if key == "poll_duration" else {}),
+                )
+                for key in DIAGNOSTICS
+            },
             cv.GenerateID(): cv.declare_id(Mercury236),
             cv.Optional("address", default=34): cv.int_range(min=1, max=240),
             cv.Optional("password_hex", default="010101010101"): password_hex,
@@ -83,6 +117,13 @@ async def to_code(config):
     cg.add(var.set_password(cg.RawExpression(f"{{{literals}}}")))
     cg.add(var.set_response_timeout(config["response_timeout"].total_milliseconds))
     cg.add(var.set_auto_baud(config["auto_baud"]))
+    cg.add(var.set_profile(PROFILES[config["profile"]]))
+    for code, model in config.get("model_codes", {}).items():
+        cg.add(var.add_model(int(code, 16), model))
+    for index, key in enumerate(DIAGNOSTICS):
+        if key in config:
+            entity = await sensor.new_sensor(config[key])
+            cg.add(var.set_diagnostic(index, entity))
     for index, key in enumerate(SENSORS):
         if key in config:
             entity = await sensor.new_sensor(config[key])
