@@ -28,7 +28,7 @@ class Spodes : public Mercury236 {
   void receive_packet_();
   void handle_data_(const uint8_t *p, size_t n);
   void next_();
-  void fail_link_();
+  virtual void fail_link_();
   void complete_();
   void expose_();
   bool single_() const;

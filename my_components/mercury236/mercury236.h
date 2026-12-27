@@ -54,7 +54,7 @@ class Mercury236 : public PollingComponent, public uart::UARTDevice {
   void finish_frame_();
   void finish_poll_(bool log_address = true);
   void fail_request_();
-  void next_baud_();
+  virtual void next_baud_();
   void publish_(const uint8_t *data);
   void invalidate_();
 

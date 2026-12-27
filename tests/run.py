@@ -7,7 +7,7 @@ import sys
 root = Path(__file__).resolve().parents[1]
 with tempfile.TemporaryDirectory() as tmp:
     for name in ("components/sensor/sensor.h", "components/uart/uart.h",
-                 "core/component.h", "core/hal.h", "core/log.h"):
+                 "core/preferences.h", "core/component.h", "core/hal.h", "core/log.h"):
         path = Path(tmp, "esphome", name)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.touch()

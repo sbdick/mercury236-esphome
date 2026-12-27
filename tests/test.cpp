@@ -35,8 +35,9 @@ struct UARTDevice {
   UARTDevice *parent_ = this;
   Bytes tx;
   std::deque<uint8_t> rx;
-  unsigned get_baud_rate() { return 9600; }
-  void set_baud_rate(unsigned) {}
+  unsigned baud = 9600;
+  unsigned get_baud_rate() { return baud; }
+  void set_baud_rate(unsigned b) { baud = b; }
   void load_settings(bool) {}
   bool available() { return !rx.empty(); }
   bool read_byte(uint8_t *b) { *b = rx.front(); rx.pop_front(); return true; }
@@ -85,8 +86,9 @@ struct Meter : Mercury236 {
   void individual(int selector) { respond({8,17,uint8_t(selector)}, {0,100,0}); }
 };
 #include "dlms.h"
+#include "automatic.h"
 int main() {
-  test_dlms();
+  test_dlms(); test_auto();
   for (int phases : {1,3}) {
     Meter boot(-1,true,true);  // no explicit profile
     boot.respond({1,1,0,0,0,0,0,0},{0});

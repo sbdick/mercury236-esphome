@@ -16,6 +16,9 @@ Mercury236 = cg.esphome_ns.namespace("mercury236").class_(
 Spodes = cg.esphome_ns.namespace("mercury236").class_("Spodes", Mercury236)
 
 
+AutoMeter = cg.esphome_ns.namespace("mercury236").class_("AutoMeter", Spodes)
+
+
 def low_password(value):
     value = cv.string_strict(value)
     if not re.fullmatch(r"[ -~]{1,32}", value):
@@ -82,6 +85,10 @@ def generate_sensors(value):
     if not isinstance(value, dict):
         return value
     config = dict(value)
+    # Legacy YAML only supplies a Mercury address. Never guess a DLMS destination.
+    config.setdefault("protocol", "auto" if "hdlc" in config else "mercury")
+    if config["protocol"] == "auto" and "address" not in config:
+        raise cv.Invalid("Set address and hdlc.physical_address for automatic detection")
     if config.get("protocol", "mercury") in ("spodes", "dlms"):
         if any(k in config for k in ("password_hex", "address", "model_codes", "model_number", "variant_code")):
             raise cv.Invalid("Use DLMS addresses and credentials only, without Mercury-only options")
@@ -106,14 +113,14 @@ def require_sensor(config):
     if config["protocol"] != "mercury":
         if "hdlc" not in config:
             raise cv.Invalid("Specify hdlc.physical_address for DLMS")
-        if config["auto_baud"]:
+        if config["auto_baud"] and config["protocol"] != "auto":
             raise cv.Invalid("Set the actual UART baud_rate for Direct HDLC")
         link = config["hdlc"]
         if link["address_length"] == 2 and max(link["physical_address"], link["logical_address"]) > 127:
             raise cv.Invalid("Use address_length: 4 for addresses above 127")
         if (link["client_address"] == 32) != ("password" in link):
             raise cv.Invalid("Client 32 requires password, public client 16 does not use one")
-        config[CONF_ID].type = Spodes
+        config[CONF_ID].type = AutoMeter if config["protocol"] == "auto" else Spodes
     elif "hdlc" in config:
         raise cv.Invalid("Set protocol: spodes or dlms when using hdlc")
     if config["profile"] == "single_phase":
@@ -137,7 +144,7 @@ CONFIG_SCHEMA = cv.All(
     generate_sensors,
     cv.Schema(
         {
-            cv.Optional("protocol", default="mercury"): cv.one_of("mercury", "dlms", "spodes"),
+            cv.Optional("protocol"): cv.one_of("auto", "mercury", "dlms", "spodes"),
             cv.Optional("hdlc"): cv.Schema({
                 cv.Required("physical_address"): cv.int_range(min=1, max=16381),
                 cv.Optional("logical_address", default=1): cv.int_range(min=1, max=16383),
@@ -193,7 +200,7 @@ async def to_code(config):
         link = config["hdlc"]
         cg.add(var.set_link(link["logical_address"], link["physical_address"],
                             link["address_length"], link.get("password", "")))
-    else:
+    if config["protocol"] in ("auto", "mercury"):
         cg.add(var.set_address(config["address"]))
         password = bytes.fromhex(config["password_hex"])
         literals = ", ".join(f"0x{byte:02X}" for byte in password)
