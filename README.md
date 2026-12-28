@@ -36,17 +36,17 @@
 <a id="buy"></a>
 ## 2. Список покупок
 
-Ссылки AliExpress ведут на поиск по модели или характеристикам. В карточке продавца проверьте выбранный вариант, комплектность и доставку. Это не рекомендации конкретных продавцов.
+Ссылки AliExpress и «Ozon · поиск» открывают поиск по модели или характеристикам. Остальные ссылки Ozon ведут на карточки товаров. Перед заказом проверьте выбранный вариант и комплектность.
 
-| Что | Количество | Как выбрать | Ссылка |
+| Что | Количество | Как выбрать | Ссылки |
 |---|---:|---|---|
-| Waveshare ESP32-S3-RS485-CAN-U | 1 | Вариант **U**, 16 МБ Flash, клеммы A+/B−, USB-C. Проверьте наличие внешней антенны | [AliExpress](https://www.aliexpress.com/wholesale?SearchText=Waveshare+ESP32-S3-RS485-CAN-U) · [Waveshare](https://www.waveshare.com/esp32-s3-rs485-can.htm) |
-| Mean Well HDR-15-12 | 1 | Блок питания контроллера на DIN-рейку. Выход 12 В DC, 1,25 А, 15 Вт. На Ozon категория не совпадает с названием. Перед заказом уточните модель у продавца. | [Ozon · 5600649916](https://www.ozon.ru/product/blok-pitaniya-na-din-reyku-mean-well-hdr-15-12-15w-12v-1-25a-impulsnyy-85-264v-5600649916/) · [Вираж · 244125](https://www.virage24.ru/product/blok-pitaniia-12v-15w-125a-na-din-reiku-mean-well-244125) |
-| Кабель RS‑485 | По трассе | Одна витая пара с волновым сопротивлением 120 Ом, подходящая изоляция | [AliExpress](https://www.aliexpress.com/wholesale?SearchText=RS485+120+ohm+twisted+pair+cable) |
-| USB‑C с передачей данных | 1 | Для первой прошивки. Второй разъём под ваш компьютер | [AliExpress](https://www.aliexpress.com/wholesale?SearchText=USB+C+data+sync+cable) |
-| Антенна Wi‑Fi 2,4 ГГц | Если нет в комплекте | Сверьте тип и пол разъёма конкретной платы | [AliExpress](https://www.aliexpress.com/wholesale?SearchText=2.4GHz+WiFi+antenna+SMA) |
-| Согласующие резисторы 120 Ом | 0–2 | С учётом уже установленных на концах линии | [AliExpress](https://www.aliexpress.com/wholesale?SearchText=120+ohm+termination+resistor+RS485) |
-| Изолированный USB–RS‑485 | Опционально | Для проверки счётчика с ПК вместо Waveshare | [AliExpress](https://www.aliexpress.com/wholesale?SearchText=Waveshare+isolated+USB+RS485) |
+| Waveshare ESP32-S3-RS485-CAN-U | 1 | Вариант **U**, 16 МБ Flash, клеммы A+/B−, USB-C. Проверьте наличие внешней антенны | [Ozon · поиск](https://www.ozon.ru/search/?text=Waveshare%20ESP32-S3-RS485-CAN-U) · [AliExpress](https://www.aliexpress.com/wholesale?SearchText=Waveshare+ESP32-S3-RS485-CAN-U) · [Waveshare](https://www.waveshare.com/esp32-s3-rs485-can.htm) |
+| Mean Well HDR-15-12 | 1 | Блок питания контроллера на DIN-рейку. Выход 12 В DC, 1,25 А, 15 Вт. На Ozon категория не совпадает с названием. Перед заказом уточните модель у продавца. | [Ozon · 5600649916](https://www.ozon.ru/product/blok-pitaniya-na-din-reyku-mean-well-hdr-15-12-15w-12v-1-25a-impulsnyy-85-264v-5600649916/) · [AliExpress](https://www.aliexpress.com/wholesale?SearchText=Mean+Well+HDR-15-12) |
+| Витая пара на отрез | По длине линии | Для короткой линии подойдёт витая пара категории 5e (Cat 5e). | — |
+| USB‑C с передачей данных | 1 | Для первой прошивки. Второй разъём под ваш компьютер | [Ozon](https://www.ozon.ru/product/kabel-usb-c-usb-a-ugreen-us184-20882-1-m-usb-3-0-peredacha-dannyh-do-5-gbps-bystraya-zaryadka-do-3810451236/) · [AliExpress](https://www.aliexpress.com/wholesale?SearchText=USB+C+data+sync+cable) |
+| Антенна Wi‑Fi 2,4 ГГц | Если нет в комплекте | Сверьте тип и пол разъёма конкретной платы | [Ozon](https://www.ozon.ru/product/antenna-wi-fi-dlya-routera-2-4-ggts-vsenapravlennaya-razem-sma-male-chernaya-1-sht-6474505775/) · [AliExpress](https://www.aliexpress.com/wholesale?SearchText=2.4GHz+WiFi+antenna+SMA) |
+| Согласующие резисторы 120 Ом | 0–2 | С учётом уже установленных на концах линии | [Ozon · поиск](https://www.ozon.ru/search/?text=резистор%20120%20Ом%200.25%20Вт) · [AliExpress](https://www.aliexpress.com/wholesale?SearchText=120+ohm+termination+resistor+RS485) |
+| Изолированный USB–RS‑485 | Опционально | Для проверки счётчика с ПК вместо Waveshare | [Ozon](https://www.ozon.ru/product/o061-waveshare-ft232rnl-promyshlennyy-tsifrovoy-izolirovannyy-preobrazovatel-usb-preobrazovatel-usb-5477319374/) · [AliExpress](https://www.aliexpress.com/wholesale?SearchText=Waveshare+isolated+USB+RS485) |
 
 Также нужны компьютер, Wi‑Fi 2,4 ГГц, сервер с [Home Assistant OS](https://www.home-assistant.io/installation/), провод для цепи 12 В и крепёж. Защиту, корпус, наконечники и сечение проводников подбирает электрик. Для сетевого БП предпочтителен проверенный поставщик. Отдельный модуль MAX485 для этой платы не нужен.
 
