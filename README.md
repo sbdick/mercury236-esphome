@@ -41,7 +41,7 @@
 | Что | Количество | Как выбрать | Ссылка |
 |---|---:|---|---|
 | Waveshare ESP32-S3-RS485-CAN-U | 1 | Вариант **U**, 16 МБ Flash, клеммы A+/B−, USB-C. Проверьте наличие внешней антенны | [AliExpress](https://www.aliexpress.com/wholesale?SearchText=Waveshare+ESP32-S3-RS485-CAN-U) · [Waveshare](https://www.waveshare.com/esp32-s3-rs485-can.htm) |
-| [Mean Well HDR-15-12](https://www.mean-well.ru/store/HDR-15-12/) | 1 | Блок питания контроллера на DIN-рейку. Выход 12 В DC, 1,25 А, 15 Вт. В карточке товара выберите именно **HDR-15-12**. | [Поиск HDR-15-12 на AliExpress](https://www.aliexpress.com/wholesale?SearchText=HDR-15-12) · [Паспорт серии, стр. 2](https://www.meanwell.com/Upload/PDF/HDR-15/HDR-15-SPEC.PDF#page=2) |
+| Mean Well HDR-15-12 | 1 | Блок питания контроллера на DIN-рейку. Выход 12 В DC, 1,25 А, 15 Вт. На Ozon категория не совпадает с названием. Перед заказом уточните модель у продавца. | [Ozon · 5600649916](https://www.ozon.ru/product/blok-pitaniya-na-din-reyku-mean-well-hdr-15-12-15w-12v-1-25a-impulsnyy-85-264v-5600649916/) · [Вираж · 244125](https://www.virage24.ru/product/blok-pitaniia-12v-15w-125a-na-din-reiku-mean-well-244125) |
 | Кабель RS‑485 | По трассе | Одна витая пара с волновым сопротивлением 120 Ом, подходящая изоляция | [AliExpress](https://www.aliexpress.com/wholesale?SearchText=RS485+120+ohm+twisted+pair+cable) |
 | USB‑C с передачей данных | 1 | Для первой прошивки. Второй разъём под ваш компьютер | [AliExpress](https://www.aliexpress.com/wholesale?SearchText=USB+C+data+sync+cable) |
 | Антенна Wi‑Fi 2,4 ГГц | Если нет в комплекте | Сверьте тип и пол разъёма конкретной платы | [AliExpress](https://www.aliexpress.com/wholesale?SearchText=2.4GHz+WiFi+antenna+SMA) |
